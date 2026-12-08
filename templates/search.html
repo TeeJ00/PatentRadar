@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+
+{% block page_class %}page--center{% endblock %}
+
+{% block content %}
+<header class="hero">
+  <h1 class="brand">Patent<span class="brand-accent">Radar</span></h1>
+  <p class="tagline">Find US patents still owned by their inventors.</p>
+</header>
+
+<form class="search" action="{{ url_for('results') }}" method="get" role="search">
+  <div class="search-row">
+    <label class="visually-hidden" for="q">Search patents</label>
+    <div class="search-field{% if "q" in invalid %} search-field--invalid{% endif %}">
+      {{ icon("search") }}
+      <input id="q" name="q"{% if "q" in invalid %} aria-invalid="true"{% endif %} type="search" value="{{ form.q }}" maxlength="{{ q_max }}"
+             placeholder="Search patents, e.g. torque wrench" autocomplete="off" autofocus
+             data-default="">
+    </div>
+    <button class="btn btn--filled" type="submit">Search</button>
+  </div>
+
+  {% if errors %}
+  <div class="errors" role="alert">
+    <ul>
+      {% for e in errors %}<li>{{ e }}</li>{% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  <details class="filters"{% if filters_open %} open{% endif %}>
+    <summary>{{ icon("tune", "sm") }}<span>Filters</span></summary>
+
+    <div class="filters-grid">
+      <div class="field{% if "state" in invalid %} field--invalid{% endif %}">
+        <label for="state">Inventor state</label>
+        <input id="state" name="state"{% if "state" in invalid %} aria-invalid="true"{% endif %} type="text" value="{{ form.state }}" maxlength="2"
+               pattern="[A-Za-z]{2}" title="2-letter code, e.g. IN" placeholder="e.g. IN"
+               autocomplete="off" data-default="">
+      </div>
+
+      <div class="field{% if "country" in invalid %} field--invalid{% endif %}">
+        <label for="country">Inventor country</label>
+        <input id="country" name="country"{% if "country" in invalid %} aria-invalid="true"{% endif %} type="text" value="{{ form.country }}" maxlength="2"
+               pattern="[A-Za-z]{2}" title="2-letter code, e.g. US" placeholder="e.g. US"
+               autocomplete="off" data-default="">
+      </div>
+
+      <div class="field{% if "owner" in invalid %} field--invalid{% endif %}">
+        <label for="owner">Owner type</label>
+        <select id="owner" name="owner"{% if "owner" in invalid %} aria-invalid="true"{% endif %} data-default="any">
+          {% for choice in owner_choices %}
+          <option value="{{ choice }}"{% if form.owner == choice %} selected{% endif %}>
+            {{- {"any": "Any", "inventor": "Inventor-owned", "individual": "Individual owner"}[choice] -}}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="field{% if "year" in invalid %} field--invalid{% endif %}">
+        <label for="year">Grant year</label>
+        <select id="year" name="year"{% if "year" in invalid %} aria-invalid="true"{% endif %} data-default="">
+          <option value="">Any</option>
+          {% for y in years|reverse %}
+          <option value="{{ y }}"{% if form.year == y %} selected{% endif %}>{{ y }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="field{% if "min_years" in invalid %} field--invalid{% endif %}">
+        <label for="min_years">Min. years left</label>
+        <div class="input-hint">
+          <input id="min_years" name="min_years"{% if "min_years" in invalid %} aria-invalid="true"{% endif %} type="number" inputmode="numeric" step="1"
+                 min="{{ min_years_range[0] }}" max="{{ min_years_range[1] }}"
+                 value="{{ form.min_years or min_years_range[0] }}"
+                 aria-describedby="min_years-hint" data-default="{{ min_years_range[0] }}">
+          <span class="hint" id="min_years-hint">{{ min_years_range[0] }}–{{ min_years_range[1] }}</span>
+        </div>
+      </div>
+
+      <div class="field{% if "top" in invalid %} field--invalid{% endif %}">
+        <label for="top">Results to show</label>
+        <div class="input-hint">
+          <input id="top" name="top"{% if "top" in invalid %} aria-invalid="true"{% endif %} type="number" inputmode="numeric" step="1"
+                 min="{{ top_range[0] }}" max="{{ top_range[1] }}"
+                 value="{{ form.top or top_default }}"
+                 aria-describedby="top-hint" data-default="{{ top_default }}">
+          <span class="hint" id="top-hint">{{ top_range[0] }}–{{ top_range[1] }}</span>
+        </div>
+      </div>
+
+      <div class="field field--check">
+        <label class="check" for="titles">
+          <input id="titles" name="titles" type="checkbox" value="1"{% if form.titles %} checked{% endif %}>
+          Titles only
+        </label>
+      </div>
+    </div>
+  </details>
+</form>
+{% endblock %}

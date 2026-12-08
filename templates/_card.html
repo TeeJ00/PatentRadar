@@ -1,0 +1,41 @@
+{% from "_icons.html" import icon %}
+
+{% macro render_card(card) %}
+<li class="card">
+  <div class="card-head">
+    <span class="rank" aria-label="Rank {{ card.rank }}">{{ card.rank }}</span>
+    <div class="card-body">
+      <h2 class="card-title">{{ card.title }}</h2>
+
+      <p class="card-meta">
+        <a href="{{ card.url }}" target="_blank" rel="noopener noreferrer"
+           title="Open on Google Patents">{{ card.patent_number }}{{ icon("open_in_new", "sm") }}</a>
+        {%- if card.granted %} <span class="sep">·</span> <span class="nowrap">Granted {{ card.granted }}</span>{% endif %}
+        <span class="sep">·</span> <span class="nowrap">Expires {{ card.expiry }}</span>
+        <span class="sep">·</span> <span class="nowrap">{{ card.years_left }} yrs left</span>
+      </p>
+
+      <p class="card-inventor">
+        {{ card.inventor }}
+        {%- if card.location %} <span class="sep">·</span> {{ card.location }}{% endif %}
+        {%- if card.co_inventors %} <span class="sep">·</span> <span class="nowrap">+{{ card.co_inventors }} other{{ "s" if card.co_inventors > 1 }}</span>{% endif %}
+      </p>
+
+      <div class="card-tags">
+        <span class="chip chip--owner">{{ card.owner_label }}</span>
+        <span class="score muted">score {{ card.score }}</span>
+      </div>
+
+      {% if card.abstract %}
+      <p class="abstract" id="abs-{{ card.patent_id }}">{{ card.abstract }}</p>
+      {% if card.abstract_is_long %}
+      <button type="button" class="btn btn--text abstract-toggle"
+              aria-controls="abs-{{ card.patent_id }}" aria-expanded="false" hidden>
+        <span class="label">Show full abstract</span>{{ icon("expand_more", "sm") }}
+      </button>
+      {% endif %}
+      {% endif %}
+    </div>
+  </div>
+</li>
+{% endmacro %}

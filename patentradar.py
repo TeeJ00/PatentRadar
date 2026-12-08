@@ -17,6 +17,7 @@ def parse_args():
     p.add_argument("--owner", choices=["inventor", "individual", "any"], default="any",
                    help="inventor = never assigned; individual = assigned to a person")
     p.add_argument("--min-years", type=int, default=0, help="minimum years of life left")
+    p.add_argument("--year", help="grant year, e.g. 2018")
     p.add_argument("--top", type=int, default=10, help="how many results to show")
     p.add_argument("--titles-only", action="store_true",
                    help="search titles only (faster start-up, skips abstracts)")
@@ -41,6 +42,8 @@ def print_results(args, total, results):
         filters.append(f"owner: {args.owner}")
     if args.min_years:
         filters.append(f"≥{args.min_years} years left")
+    if args.year:
+        filters.append(f"granted {args.year}")
     label = " · ".join(filters) if filters else "all patents"
 
     print(f"\nPatentRadar: {total:,} matches for {label} · showing top {len(results)}\n")
@@ -68,7 +71,8 @@ def main():
 
     t0 = time.time()
     total, results = index.search(args.keywords, state=args.state, country=args.country,
-                                  owner=args.owner, min_years=args.min_years, top=args.top)
+                                  owner=args.owner, min_years=args.min_years, top=args.top,
+                                  grant_year=args.year)
     search_ms = (time.time() - t0) * 1000
 
     print_results(args, total, results)

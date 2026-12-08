@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_card.html" import render_card %}
+
+{% block title %}{{ chips[0] ~ " · " if chips else "" }}PatentRadar results{% endblock %}
+
+{% block content %}
+<nav class="topbar" aria-label="Search navigation">
+  <a class="btn btn--text" href="{{ url_for('index') }}">{{ icon("arrow_back") }}New search</a>
+  <a class="btn btn--text" href="{{ edit_url }}">{{ icon("tune", "sm") }}Edit search</a>
+</nav>
+
+<p class="summary">
+  <span><strong>{{ "{:,}".format(total) }}</strong> {{ "match" if total == 1 else "matches" }}</span>
+  {% for c in chips %}<span class="chip">{{ c }}</span>{% endfor %}
+  <span class="muted">
+    {%- if cards and total > cards|length %}top {{ cards|length }} shown · {% endif -%}
+    {{ "%.1f"|format(elapsed_ms) }} ms
+  </span>
+</p>
+
+{% if cards %}
+<ol class="cards">
+  {% for card in cards %}{{ render_card(card) }}{% endfor %}
+</ol>
+{% else %}
+<div class="card card--empty">
+  <p class="empty-title">No patents match these filters.</p>
+  <p class="muted">Try fewer filters or a lower minimum years.</p>
+  <a class="btn btn--filled btn--small" href="{{ edit_url }}">Edit search</a>
+</div>
+{% endif %}
+{% endblock %}

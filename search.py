@@ -31,7 +31,9 @@ class PatentIndex:
          # Every distinct word in the titles and abstracts 
          # and its value is the set of every patent containing that word.
         self.word_index = {}       # word -> set of patent IDs containing it
+        self.title_index = {}      # word -> set of patent IDs whose TITLE contains it (titles-only search)
         self.state_index = {}      # state -> set of IDs (ANY inventor in that state)
+        self.year_index = {}       # grant year ("2018") -> set of IDs granted that year
         self.country_index = {}    # country -> set of IDs (first inventor)
         self.owner_index = {}      # "inventor" / "individual" -> set of IDs
         self.expiry_tree = AVLTreeMap()   # expiry date -> list of IDs
@@ -43,6 +45,8 @@ class PatentIndex:
             words = set(tokenize(row["patent_title"]))
             # store all title words in the current patents' row in title_words
             self.title_words[pid] = set(words)
+            for w in words:     # title-only inverted index, built before abstract words are added
+                self.title_index.setdefault(w, set()).add(pid)
             if index_abstracts:
                 words |= set(tokenize(row["patent_abstract"]))
             
@@ -56,22 +60,27 @@ class PatentIndex:
                 self.country_index.setdefault(row["inventor_country"], set()).add(pid)
             self.owner_index.setdefault(row["owner_type"], set()).add(pid)
 
+            self.year_index.setdefault(row["patent_date"][:4], set()).add(pid)
             self.expiry_tree.insert(row["expiry"], pid)
 
 
     def search(self, keywords="", state=None, country=None, owner="any",
-               min_years=0, top=10):
+               min_years=0, top=10, titles_only=False, grant_year=None):
         today = date.today()
         query_words = list(dict.fromkeys(tokenize(keywords)))
 
         # 1: one candidate set per active filter (hash lookups, O(1) each)
-        candidate_sets = [self.word_index.get(w, set()) for w in query_words]       # list of sets
+        # titles_only searches the title-only index; otherwise titles + abstracts
+        word_source = self.title_index if titles_only else self.word_index
+        candidate_sets = [word_source.get(w, set()) for w in query_words]       # list of sets
         if state:
             candidate_sets.append(self.state_index.get(state.upper(), set()))
         if country:
             candidate_sets.append(self.country_index.get(country.upper(), set()))
         if owner != "any":      # any owner by default (if user enters no owner), a specified owner is searched for otherwise
             candidate_sets.append(self.owner_index.get(owner, set()))
+        if grant_year:          # one exact grant year, e.g. "2018"
+            candidate_sets.append(self.year_index.get(str(grant_year), set()))
 
         # 2: years-left filter: AVL range query from (today + min_years) onward
         lo = (pd.Timestamp(today) + pd.DateOffset(years=min_years)).strftime("%Y-%m-%d")
@@ -95,9 +104,12 @@ class PatentIndex:
             rec = self.records[pid]
             # some together all title word matches
             title_hits = sum(w in self.title_words[pid] for w in query_words)
-            abstract_words = set(tokenize(rec["patent_abstract"]))
-            # sum together all abstract word matches
-            abstract_hits = sum(w in abstract_words for w in query_words)
+            # sum together all abstract word matches (skipped for titles-only searches)
+            if titles_only or not query_words:
+                abstract_hits = 0
+            else:
+                abstract_words = set(tokenize(rec["patent_abstract"]))
+                abstract_hits = sum(w in abstract_words for w in query_words)
             years_left = (date.fromisoformat(rec["expiry"]) - today).days / 365.25
             return 2 * title_hits + abstract_hits, years_left       # scoring calculation
         

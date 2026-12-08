@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}Page not found · PatentRadar{% endblock %}
+{% block page_class %}page--center{% endblock %}
+
+{% block content %}
+<div class="hero">
+  <h1 class="brand">Page not found</h1>
+  <p class="tagline">That page doesn't exist.</p>
+  <p><a class="btn btn--text" href="{{ url_for('index') }}">Back to search</a></p>
+</div>
+{% endblock %}
